@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The New Chemist: 3D Bahamas Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&family=Noto+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel-dark: #1e293b;
+    --bahamas-teal: #00bcd4;
+    --bahamas-gold: #ffc107;
+    --bahamas-black: #212121;
+    --neon-blue: #00e5ff;
+    --text-light: #f8fafc;
+    --sidebar-width: 320px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    height: 100vh; margin: 0; 
+    font-family: 'Inter', system-ui, sans-serif; 
+    background: var(--bg-dark); 
+    color: var(--text-light);
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--panel-dark);
+    border-right: 4px solid var(--bahamas-gold);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+  }
+
+  .sidebar-header {
+    background: linear-gradient(135deg, #006064, #00838f);
+    padding: 25px;
+    text-align: center;
+  }
+
+  .sidebar-header h1 {
+    font-family: 'Bangers', cursive;
+    margin: 0;
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    color: white;
+    text-shadow: 3px 3px 0 #000;
+  }
+
+  .chapter-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .chapter-btn {
+    padding: 18px 25px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    color: #94a3b8;
+  }
+
+  .chapter-btn:hover { background: rgba(255,255,255,0.05); color: white; padding-left: 30px; }
+  .chapter-btn.active {
+    background: linear-gradient(90deg, rgba(0, 188, 212, 0.1), transparent);
+    border-left: 6px solid var(--bahamas-gold);
+    color: var(--bahamas-teal);
+    font-weight: 800;
+  }
+
+  /* MAIN VIEWER */
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px;
+    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #020617 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    perspective: 1000px;
+  }
+
+  /* PAGE CARD */
+  .page-card {
+    width: 8.5in;
+    min-height: 11in;
+    background: white;
+    color: #1e293b;
+    margin-bottom: 50px;
+    border-radius: 8px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideUp { from { transform: translateY(50px) rotateX(5deg); opacity: 0; } to { transform: translateY(0) rotateX(0); opacity: 1; } }
+
+  /* HEADER */
+  .page-header {
+    background: linear-gradient(135deg, var(--bahamas-teal), #00838f);
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 5px solid var(--bahamas-gold);
+  }
+  .page-header h2 { font-family: 'Bangers'; font-size: 2.2rem; margin: 0; color: white; text-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
+  .badge { background: var(--bahamas-gold); color: black; padding: 5px 15px; border-radius: 20px; font-weight: 800; font-size: 0.85rem; text-transform: uppercase; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+  /* CONTENT BODY */
+  .page-body { padding: 40px 50px; }
+
+  /* 3D SVG CONTAINER */
+  .scene-container {
+    width: 100%;
+    height: 400px;
+    background: #000;
+    border-radius: 12px;
+    margin: 25px 0;
+    position: relative;
+    overflow: hidden;
+    border: 4px solid #334155;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+  }
+
+  /* TYPOGRAPHY */
+  h3 { color: #006064; font-size: 1.6rem; border-left: 6px solid var(--bahamas-gold); padding-left: 15px; margin-top: 2rem; margin-bottom: 1rem; }
+  p { line-height: 1.75; font-size: 1.1rem; color: #334155; margin-bottom: 1.2rem; text-align: justify; }
+  strong { color: #0f172a; font-weight: 800; }
+
+  /* BOXES */
+  .bahamas-box {
+    background: linear-gradient(to right bottom, #e0f7fa, #b2ebf2);
+    border: 2px solid #00bcd4;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 30px 0;
+    position: relative;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+  .bahamas-box::before { content: '🇧🇸 BAHAMAS CONTEXT'; position: absolute; top: -12px; left: 20px; background: #00bcd4; color: white; padding: 4px 12px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+  .question-block {
+    background: #f0fdf4;
+    border-left: 5px solid #22c55e;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 0 8px 8px 0;
+    font-weight: 600;
+    color: #14532d;
+  }
+
+  svg { width: 100%; height: 100%; display: block; }
+
+  /* PRINT */
+  @media print {
+    .sidebar { display: none; }
+    .main-content { padding: 0; background: white; }
+    .page-card { box-shadow: none; margin: 0; page-break-after: always; width: 100%; height: 100%; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h1>THE NEW CHEMIST</h1>
+      <div style="font-size: 0.8rem; opacity: 0.9; font-weight:bold;">3D GRAPHIC NOVEL EDITION</div>
+    </div>
+    <div class="chapter-list" id="chapterNav"></div>
+  </div>
+
+  <div class="main-content" id="viewer"></div>
+</div>
+
+<script>
+// ==========================================
+// 1. COMPREHENSIVE TEXTBOOK DATA (30 UNIQUE CHAPTERS)
+// ==========================================
+// Extracted from "US CHEMISTRY TEXTBOOK DRAFT.pdf"
+
+const TEXTBOOK_DATA = {
+  1: {
+    title: "Introduction to Chemistry",
+    content: `<p>Chemistry is the science of substantial change specifically with matter. It occurs with atoms, molecules, and other particles. It provides the observer the capacity to quantify and observe characteristic properties.</p>
+    <p><strong>Dr. Robert Langer's Foreword:</strong> "In this handbook, we see superheroes who teach us about different types of chemistry... David does a terrific job at making chemistry fun."</p>
+    <p><strong>Key Branches:</strong> Organic (Hydrocarbons), Inorganic (Metals), Physical (Energy), Analytical (Measurement), Biochemistry (Life).</p>`,
+    context: "Chemistry is vital for Bahamian industries like the **Buckeye Oil Terminal** (Organic) and **Morton Salt** (Inorganic).",
+    questions: ["Define Chemistry.", "Who wrote the foreword?", "List the 5 branches of chemistry."],
+    scene: "lab_3d"
+  },
+  2: {
+    title: "The Nature of Matter",
+    content: `<p><strong>Kinetic Theory:</strong> Matter is made of particles in constant rapid motion. Temperature is the average kinetic energy of these particles.</p>
+    <p><strong>Phase Changes:</strong> Melting (Solid→Liquid), Freezing (Liquid→Solid), Evaporation (Liquid→Gas). These involve overcoming intermolecular forces, not breaking bonds.</p>
+    <p><strong>Brownian Motion:</strong> Random movement of particles in a fluid (e.g., pollen in water) supports the kinetic theory.</p>`,
+    context: "At **Morton Salt (Inagua)**, solar energy causes evaporation, changing liquid water into gas, leaving solid salt.",
+    questions: ["What is Kinetic Theory?", "Define Brownian Motion.", "Is melting exothermic or endothermic?"],
+    scene: "states_matter_3d"
+  },
+  3: {
+    title: "Separation Techniques",
+    content: `<p><strong>Filtration:</strong> Separates insoluble solids from liquids using a barrier (filter paper).</p>
+    <p><strong>Decanting:</strong> Pouring off a liquid from a settled solid or immiscible liquid (e.g., Oil and Water).</p>
+    <p><strong>Crystallization:</strong> Separating a soluble solid from a solution by evaporating the solvent.</p>`,
+    context: "Separating conch shells from water (Decanting) vs. extracting salt from brine (Crystallization).",
+    questions: ["Define Filtration.", "When is decanting used?", "How is crystallization applied in industry?"],
+    scene: "separation_3d"
+  },
+  4: {
+    title: "Distillation & Chromatography",
+    content: `<p><strong>Simple Distillation:</strong> Separates a solvent from a solution (e.g., Fresh water from Sea water).</p>
+    <p><strong>Fractional Distillation:</strong> Separates miscible liquids based on boiling points (e.g., Crude Oil).</p>
+    <p><strong>Chromatography:</strong> Separates substances based on their movement through a stationary phase.</p>`,
+    context: "The **Grand Bahama Shipyard** deals with fuels purified via fractional distillation.",
+    questions: ["Difference between simple and fractional distillation?", "What is Rf value?", "Uses of chromatography."],
+    scene: "distillation_3d"
+  },
+  5: {
+    title: "Atomic Structure",
+    content: `<p><strong>The Atom:</strong> Smallest unit of matter. Consists of:</p>
+    <ul><li><strong>Proton:</strong> +1 Charge, 1 amu (Nucleus)</li><li><strong>Neutron:</strong> 0 Charge, 1 amu (Nucleus)</li><li><strong>Electron:</strong> -1 Charge, ~0 amu (Shells)</li></ul>
+    <p><strong>Isotopes:</strong> Atoms of same element with different neutrons (e.g., C-12, C-14).</p>`,
+    context: "Carbon-14 dating is used to date **Lucayan artifacts** found in blue holes.",
+    questions: ["Charge of a proton?", "Define Isotope.", "Mass of an electron?"],
+    scene: "atom_3d"
+  },
+  6: {
+    title: "The Periodic Table",
+    content: `<p>Arranged by increasing Atomic Number. <br><strong>Groups:</strong> Vertical columns (Same valence e-).<br><strong>Periods:</strong> Horizontal rows (Same # shells).</p>
+    <p><strong>Metals</strong> (Left) lose electrons. <strong>Non-Metals</strong> (Right) gain electrons.</p>`,
+    context: "The Periodic Table helps us understand the properties of **Aragonite** vs. **Limestone**.",
+    questions: ["How is the table arranged?", "Define a Group.", "Where are metals located?"],
+    scene: "periodic_3d"
+  },
+  7: {
+    title: "Periodicity & Trends",
+    content: `<p><strong>Group I (Alkali Metals):</strong> Reactive, Soft. Reactivity increases down the group.</p>
+    <p><strong>Group VII (Halogens):</strong> Toxic, colored. Reactivity decreases down the group.</p>
+    <p><strong>Noble Gases:</strong> Inert, full outer shell.</p>`,
+    context: "Chlorine (Group VII) is used to purify water in **Nassau**.",
+    questions: ["Trend in Group I reactivity?", "Why are Noble gases inert?", "Color of Chlorine gas?"],
+    scene: "trends_3d"
+  },
+  8: {
+    title: "Ionic Bonding",
+    content: `<p>Transfer of electrons from a Metal to a Non-Metal. Forms strong electrostatic forces.</p>
+    <p>Forms a crystal lattice. High melting points. Conducts electricity when molten/aqueous.</p>`,
+    context: "**Limestone (Calcium Carbonate)** is held together by ionic bonds between $Ca^{2+}$ and $CO_3^{2-}$.",
+    questions: ["Define Ionic Bond.", "Why do they have high MP?", "Conductivity of solid NaCl?"],
+    scene: "ionic_3d"
+  },
+  9: {
+    title: "Covalent Bonding",
+    content: `<p>Sharing of electron pairs between Non-Metals. Can be single, double, or triple bonds.</p>
+    <p><strong>Simple Molecular:</strong> Low MP/BP (e.g., $H_2O, CO_2$).<br><strong>Giant Covalent:</strong> High MP/BP (e.g., Diamond, Graphite).</p>`,
+    context: "**Sand (Silica, $SiO_2$)** found on **Pink Sands Beach** is a giant covalent structure.",
+    questions: ["Define Covalent Bond.", "Properties of Diamond?", "Why is water a liquid at RTP?"],
+    scene: "covalent_3d"
+  },
+  10: {
+    title: "The Mole Concept",
+    content: `<p><strong>The Mole:</strong> The chemist's dozen. $6.02 \\times 10^{23}$ particles (Avogadro's Constant).</p>
+    <p><strong>Molar Mass:</strong> Mass of 1 mole (g/mol). Relative Atomic Mass from Periodic Table.</p>
+    <p>Formula: $n = \\frac{m}{M}$</p>`,
+    context: "Used to calculate the exact yield of pharmaceutical drugs at **PharmaChem**.",
+    questions: ["Value of Avogadro's Constant?", "Define Molar Mass.", "Calculate moles in 10g C."],
+    scene: "mole_3d"
+  },
+  11: {
+    title: "Stoichiometry I",
+    content: `<p><strong>Balancing Equations:</strong> Atoms on left = Atoms on right (Conservation of Mass).</p>
+    <p><strong>State Symbols:</strong> (s) solid, (l) liquid, (g) gas, (aq) aqueous.</p>`,
+    context: "Balancing the reaction for burning **Propane** in homes: $C_3H_8 + 5O_2 \\rightarrow 3CO_2 + 4H_2O$.",
+    questions: ["Why balance equations?", "What does (aq) mean?", "Balance: $H_2 + O_2 \\rightarrow H_2O$"],
+    scene: "balance_3d"
+  },
+  12: {
+    title: "Stoichiometry II",
+    content: `<p><strong>Limiting Reagents:</strong> The reactant that runs out first determines product yield.</p>
+    <p><strong>% Yield:</strong> $\\frac{\\text{Actual Yield}}{\\text{Theoretical}} \\times 100$.</p>`,
+    context: "Maximizing yield is crucial for economic efficiency at **Commonwealth Brewery**.",
+    questions: ["Define Limiting Reagent.", "Formula for % yield.", "Why is yield < 100%?"],
+    scene: "yield_3d"
+  },
+  13: {
+    title: "Gas Laws",
+    content: `<p><strong>Boyle's Law:</strong> $P_1V_1 = P_2V_2$ (Inverse).</p>
+    <p><strong>Charles' Law:</strong> $\\frac{V_1}{T_1} = \\frac{V_2}{T_2}$ (Direct).</p>
+    <p><strong>Molar Volume:</strong> 1 mole gas = $24 dm^3$ at RTP.</p>`,
+    context: "Divers in **Andros** must understand Boyle's Law to avoid the bends.",
+    questions: ["State Boyle's Law.", "Molar volume at RTP?", "What is Kelvin conversion?"],
+    scene: "gas_3d"
+  },
+  14: {
+    title: "Acids & Bases",
+    content: `<p><strong>Arrhenius:</strong> Acid produces $H^+$, Base produces $OH^-$.</p>
+    <p><strong>pH Scale:</strong> 0-6 (Acid), 7 (Neutral), 8-14 (Base).</p>
+    <p><strong>Neutralization:</strong> Acid + Base $\\rightarrow$ Salt + Water.</p>`,
+    context: "Acid rain reacting with Bahamian **Limestone** creates our cave systems.",
+    questions: ["Define Acid.", "pH of strong base?", "Product of Neutralization?"],
+    scene: "ph_3d"
+  },
+  15: {
+    title: "Salts",
+    content: `<p><strong>Preparation:</strong> Acid + Metal; Acid + Carbonate; Titration.</p>
+    <p><strong>Solubility Rules:</strong> All Nitrates soluble. Most Chlorides soluble (except Ag, Pb).</p>`,
+    context: "Sea salt is primarily **Sodium Chloride**, but contains trace Magnesium salts.",
+    questions: ["Solubility of Lead Chloride?", "Acid + Carbonate products?", "Titration purpose?"],
+    scene: "salt_3d"
+  },
+  16: {
+    title: "Energy Changes",
+    content: `<p><strong>Exothermic:</strong> Releases heat ($\Delta H$ negative). Temp rises. (e.g., Combustion).</p>
+    <p><strong>Endothermic:</strong> Absorbs heat ($\Delta H$ positive). Temp falls. (e.g., Photosynthesis).</p>`,
+    context: "Burning **Casuarina** wood is an exothermic reaction.",
+    questions: ["Define Exothermic.", "Sign of $\Delta H$ for endothermic?", "Example of exothermic?"],
+    scene: "energy_3d"
+  },
+  17: {
+    title: "Rates of Reaction",
+    content: `<p><strong>Collision Theory:</strong> Particles must collide with Activation Energy.</p>
+    <p><strong>Factors:</strong> Surface Area, Concentration, Temperature, Catalyst.</p>`,
+    context: "Rusting of cars happens faster in The Bahamas due to **Salt** (catalyst effect) and **Heat**.",
+    questions: ["4 Factors affecting rate?", "Define Activation Energy.", "Effect of surface area?"],
+    scene: "rates_3d"
+  },
+  18: {
+    title: "Redox Reactions",
+    content: `<p><strong>Oxidation:</strong> Loss of Electrons (LEO). Gain of Oxygen.</p>
+    <p><strong>Reduction:</strong> Gain of Electrons (GER). Loss of Oxygen.</p>
+    <p>Redox always occurs together.</p>`,
+    context: "Corrosion of steel piles in **Nassau Harbour** is a Redox process.",
+    questions: ["OIL RIG stands for?", "Is Gain of Oxygen Oxidation?", "Define Reducing Agent."],
+    scene: "redox_3d"
+  },
+  19: {
+    title: "Electrochemistry",
+    content: `<p><strong>Electrolysis:</strong> Decomposition of electrolyte by electricity.</p>
+    <p><strong>Anode (+):</strong> Oxidation. <strong>Cathode (-):</strong> Reduction.</p>
+    <p><strong>Applications:</strong> Electroplating, Purification of Copper.</p>`,
+    context: "Electroplating jewelry in **downtown Nassau**.",
+    questions: ["Charge of Anode?", "What happens at Cathode?", "Define Electrolyte."],
+    scene: "electro_3d"
+  },
+  20: {
+    title: "Metals",
+    content: `<p><strong>Properties:</strong> Malleable, Ductile, Conductors.</p>
+    <p><strong>Reactivity Series:</strong> K > Na > Ca > Mg > Al > Zn > Fe...</p>
+    <p><strong>Extraction:</strong> Carbon reduction (Fe) vs Electrolysis (Al).</p>`,
+    context: "Aluminum boats are common in the islands due to corrosion resistance (Oxide layer).",
+    questions: ["Why does Al resist corrosion?", "Extraction method for Iron?", "Most reactive metal?"],
+    scene: "metals_3d"
+  },
+  21: {
+    title: "Non-Metals I",
+    content: `<p><strong>Hydrogen:</strong> Lightest gas. Test: 'Pop'.</p>
+    <p><strong>Oxygen:</strong> Supports combustion. Test: Relights splint.</p>
+    <p><strong>Water:</strong> Universal solvent. Hardness caused by $Ca^{2+}/Mg^{2+}$.</p>`,
+    context: "Desalination plants (RO) provide fresh water in **New Providence**.",
+    questions: ["Test for Hydrogen?", "Causes of hard water?", "Uses of Oxygen?"],
+    scene: "water_3d"
+  },
+  22: {
+    title: "Non-Metals II",
+    content: `<p><strong>Chlorine:</strong> Green gas. Bleach. Test: Bleaches litmus.</p>
+    <p><strong>Sulfur:</strong> Yellow solid. Contact Process makes Sulfuric Acid.</p>`,
+    context: "Chlorine is essential for keeping pools safe in **resorts**.",
+    questions: ["Test for Chlorine?", "Contact Process catalyst?", "Uses of Sulfur?"],
+    scene: "chlorine_3d"
+  },
+  23: {
+    title: "Nitrogen & Ammonia",
+    content: `<p><strong>Nitrogen:</strong> 78% of air. Inert.</p>
+    <p><strong>Ammonia ($NH_3$):</strong> Haber Process ($N_2 + 3H_2$). Fertilizers.</p>
+    <p><strong>Eutrophication:</strong> Algal blooms from excess nitrate.</p>`,
+    context: "Fertilizer runoff affects **Bahamian seagrass beds**.",
+    questions: ["Raw materials for Haber Process?", "Define Eutrophication.", "Test for Ammonia?"],
+    scene: "ammonia_3d"
+  },
+  24: {
+    title: "Intro to Organic",
+    content: `<p><strong>Carbon:</strong> Forms 4 bonds. Chains/Rings.</p>
+    <p><strong>Homologous Series:</strong> Same general formula, similar chemical properties.</p>
+    <p><strong>Isomers:</strong> Same molecular formula, different structure.</p>`,
+    context: "The basis of fuels imported at **Clifton Pier**.",
+    questions: ["Valency of Carbon?", "Define Isomer.", "What is a homologous series?"],
+    scene: "organic_3d"
+  },
+  25: {
+    title: "Hydrocarbons",
+    content: `<p><strong>Alkanes:</strong> Saturated ($C-C$). $C_nH_{2n+2}$. Substitution reactions.</p>
+    <p><strong>Alkenes:</strong> Unsaturated ($C=C$). $C_nH_{2n}$. Addition reactions. Test: Bromine water (Orange $\rightarrow$ Colorless).</p>`,
+    context: "Propane is used for cooking gas throughout the **Family Islands**.",
+    questions: ["General formula Alkanes?", "Test for Alkenes?", "Difference saturated/unsaturated?"],
+    scene: "hydrocarbon_3d"
+  },
+  26: {
+    title: "Functional Groups",
+    content: `<p><strong>Alcohols (-OH):</strong> Ethanol. Fermentation vs Hydration.</p>
+    <p><strong>Carboxylic Acids (-COOH):</strong> Weak acids. Vinegar.</p>
+    <p><strong>Esters (-COO-):</strong> Sweet smell. Perfumes.</p>`,
+    context: "Ethanol is produced in the fermentation of **pineapples in Eleuthera**.",
+    questions: ["Functional group of Alcohols?", "Uses of Esters?", "Structure of Ethanoic Acid?"],
+    scene: "functional_3d"
+  },
+  27: {
+    title: "Polymers",
+    content: `<p><strong>Addition Polymerization:</strong> Double bond breaks (polyethene).</p>
+    <p><strong>Condensation Polymerization:</strong> Water released (Nylon).</p>
+    <p><strong>Plastics:</strong> Non-biodegradable pollution.</p>`,
+    context: "Microplastics threatening **conch populations**.",
+    questions: ["Monomer of polyethene?", "Problem with plastics?", "Example of natural polymer?"],
+    scene: "polymer_3d"
+  },
+  28: {
+    title: "Industrial Chemistry",
+    content: `<p><strong>Aragonite:</strong> Mined at Ocean Cay. Pure $CaCO_3$.</p>
+    <p><strong>Solar Salt:</strong> Inagua. Evaporation.</p>
+    <p><strong>Pharmaceuticals:</strong> Grand Bahama.</p>`,
+    context: "The Bahamas is one of the world's largest exporters of **Aragonite**.",
+    questions: ["Where is salt produced?", "What is Aragonite?", "Importance of industry?"],
+    scene: "industry_3d"
+  },
+  29: {
+    title: "Environmental Chemistry",
+    content: `<p><strong>Global Warming:</strong> $CO_2$ greenhouse effect.</p>
+    <p><strong>Ocean Acidification:</strong> $CO_2$ dissolving in oceans $\rightarrow$ Carbonic Acid.</p>
+    <p><strong>Ozone Depletion:</strong> CFCs.</p>`,
+    context: "Rising sea levels threaten **low-lying islands** like Acklins.",
+    questions: ["Greenhouse gas example?", "Effect of Acidification on Reefs?", "Source of CFCs?"],
+    scene: "env_3d"
+  },
+  30: {
+    title: "Exam Preparation",
+    content: `<p><strong>Review:</strong> Moles, Bonding, Organic, Acids.</p>
+    <p><strong>Tips:</strong> Show working, Check units, Be precise.</p>
+    <p><strong>Mock Exam:</strong> Comprehensive review of Papers 1, 2, and 3.</p>`,
+    context: "Preparing for the **BGCSE** is the gateway to UB or scholarships.",
+    questions: ["Review Chapter 10.", "Practice Bonding diagrams.", "Good luck!"],
+    scene: "exam_3d"
+  }
+};
+
+// ==========================================
+// 2. PIXAR-STYLE 3D SVG ENGINE
+// ==========================================
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function create3DScene(type) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 800 400");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+
+  // HIGH-FIDELITY DEFINITIONS (Gradients/Filters for 3D look)
+  const defs = document.createElementNS(SVG_NS, "defs");
+  defs.innerHTML = `
+    <radialGradient id="sphereGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="20%" stop-color="#4fc3f7"/>
+      <stop offset="60%" stop-color="#0288d1"/>
+      <stop offset="100%" stop-color="#01579b"/>
+    </radialGradient>
+    <radialGradient id="goldSphere" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fff6c9"/>
+      <stop offset="20%" stop-color="#ffca28"/>
+      <stop offset="100%" stop-color="#bf360c"/>
+    </radialGradient>
+    <linearGradient id="metalPipe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#546e7a"/>
+      <stop offset="30%" stop-color="#cfd8dc"/>
+      <stop offset="50%" stop-color="#fff"/>
+      <stop offset="70%" stop-color="#cfd8dc"/>
+      <stop offset="100%" stop-color="#455a64"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+      <feOffset dx="4" dy="4" result="offsetblur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.3"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+      <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  `;
+  svg.appendChild(defs);
+
+  // SCENE BUILDER
+  const bg = document.createElementNS(SVG_NS, "rect");
+  bg.setAttribute("width","100%"); bg.setAttribute("height","100%");
+  
+  const g = document.createElementNS(SVG_NS, "g");
+  g.setAttribute("filter", "url(#softShadow)"); // Apply shadow to all objects
+
+  if (type.includes("lab") || type === "introduction") {
+    // 3D LAB SCENE
+    bg.setAttribute("fill", "#263238");
+    svg.appendChild(bg);
+    // Table
+    draw3DRect(g, 0, 300, 800, 100, "#37474f", "#102027");
+    // Flasks
+    draw3DFlask(g, 200, 280, "#00e5ff");
+    draw3DFlask(g, 350, 280, "#76ff03");
+    // Character
+    draw3DCharacter(g, 600, 250);
+  } 
+  else if (type.includes("atom")) {
+    // 3D ATOM
+    bg.setAttribute("fill", "#000");
+    svg.appendChild(bg);
+    draw3DAtom(g, 400, 200);
+  }
+  else if (type.includes("junkanoo")) {
+    // 3D JUNKANOO (STATES OF MATTER)
+    bg.setAttribute("fill", "#1a237e");
+    svg.appendChild(bg);
+    // Drums (Solid)
+    draw3DDrum(g, 150, 250);
+    draw3DDrum(g, 220, 280);
+    // Dancer (Liquid)
+    draw3DDancer(g, 450, 250);
+    // Confetti (Gas)
+    draw3DParticles(g);
+  }
+  else if (type.includes("blue_hole") || type.includes("water")) {
+    // UNDERWATER 3D
+    bg.setAttribute("fill", "#01579b");
+    svg.appendChild(bg);
+    draw3DRock(g, 0, 0, 200, 400); // Cave wall
+    draw3DRock(g, 600, 0, 200, 400);
+    draw3DBubbles(g);
+  }
+  else {
+    // GENERIC MOLECULES
+    bg.setAttribute("fill", "#212121");
+    svg.appendChild(bg);
+    draw3DMolecule(g, 400, 200);
+  }
+
+  svg.appendChild(g);
+  return svg;
+}
+
+// --- 3D PRIMITIVES ---
+
+function draw3DRect(g, x, y, w, h, topColor, sideColor) {
+  const top = document.createElementNS(SVG_NS, "rect");
+  top.setAttribute("x", x); top.setAttribute("y", y); top.setAttribute("width", w); top.setAttribute("height", 20);
+  top.setAttribute("fill", topColor);
+  const side = document.createElementNS(SVG_NS, "rect");
+  side.setAttribute("x", x); side.setAttribute("y", y+20); side.setAttribute("width", w); side.setAttribute("height", h-20);
+  side.setAttribute("fill", sideColor);
+  g.appendChild(side); g.appendChild(top);
+}
+
+function draw3DSphere(g, x, y, r, fillId="sphereGrad") {
+  const c = document.createElementNS(SVG_NS, "circle");
+  c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r);
+  c.setAttribute("fill", `url(#${fillId})`);
+  g.appendChild(c);
+}
+
+function draw3DFlask(g, x, y, color) {
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", `M${x},${y} L${x+20},${y} L${x+40},${y+80} Q${x+20},${y+100} ${x-20},${y+80} Z`);
+  path.setAttribute("fill", "rgba(255,255,255,0.2)");
+  path.setAttribute("stroke", "white");
+  path.setAttribute("stroke-width", "1");
+  
+  const liquid = document.createElementNS(SVG_NS, "path");
+  liquid.setAttribute("d", `M${x-15},${y+70} L${x+35},${y+70} Q${x+20},${y+95} ${x-15},${y+75}`);
+  liquid.setAttribute("fill", color);
+  liquid.setAttribute("filter", "url(#glow)");
+  
+  g.appendChild(path); g.appendChild(liquid);
+}
+
+function draw3DAtom(g, x, y) {
+  // Orbits
+  [0, 60, 120].forEach(angle => {
+    const orbit = document.createElementNS(SVG_NS, "ellipse");
+    orbit.setAttribute("cx", x); orbit.setAttribute("cy", y);
+    orbit.setAttribute("rx", 120); orbit.setAttribute("ry", 40);
+    orbit.setAttribute("fill", "none");
+    orbit.setAttribute("stroke", "#00e5ff");
+    orbit.setAttribute("stroke-width", "2");
+    orbit.setAttribute("transform", `rotate(${angle}, ${x}, ${y})`);
+    g.appendChild(orbit);
+  });
+  // Nucleus
+  draw3DSphere(g, x, y, 25, "goldSphere");
+  // Electron
+  draw3DSphere(g, x+120, y, 8, "sphereGrad");
+}
+
+function draw3DCharacter(g, x, y) {
+  // Simple 3D geometric character construction
+  draw3DSphere(g, x, y-60, 40, "goldSphere"); // Head
+  const body = document.createElementNS(SVG_NS, "path");
+  body.setAttribute("d", `M${x-30},${y-20} L${x+30},${y-20} L${x+40},${y+100} L${x-40},${y+100} Z`);
+  body.setAttribute("fill", "white"); // Lab coat
+  g.appendChild(body);
+  // Goggles
+  const gog = document.createElementNS(SVG_NS, "rect");
+  gog.setAttribute("x", x-25); gog.setAttribute("y", y-70); gog.setAttribute("width",50); gog.setAttribute("height",15);
+  gog.setAttribute("fill", "#00e5ff"); gog.setAttribute("rx", 5);
+  g.appendChild(gog);
+}
+
+function draw3DDrum(g, x, y) {
+  const drum = document.createElementNS(SVG_NS, "path");
+  drum.setAttribute("d", `M${x},${y} L${x+60},${y} L${x+50},${y+80} L${x+10},${y+80} Z`);
+  drum.setAttribute("fill", "url(#goldMeta)");
+  g.appendChild(drum);
+}
+
+function draw3DDancer(g, x, y) {
+  const d = document.createElementNS(SVG_NS, "path");
+  d.setAttribute("d", `M${x},${y} Q${x+50},${y-50} ${x+100},${y} T${x+150},${y}`);
+  d.setAttribute("fill", "none");
+  d.setAttribute("stroke", "#00bcd4");
+  d.setAttribute("stroke-width", "15");
+  d.setAttribute("stroke-linecap", "round");
+  g.appendChild(d);
+}
+
+function draw3DParticles(g) {
+  for(let i=0; i<20; i++) {
+    const x = Math.random() * 800;
+    const y = Math.random() * 400;
+    draw3DSphere(g, x, y, 5, "goldSphere");
+  }
+}
+
+function draw3DRock(g, x, y, w, h) {
+  const r = document.createElementNS(SVG_NS, "rect");
+  r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+  r.setAttribute("fill", "#00213b");
+  g.appendChild(r);
+}
+
+function draw3DBubbles(g) {
+  for(let i=0; i<10; i++) {
+    const x = 200 + Math.random() * 400;
+    const y = 400 - Math.random() * 400;
+    const c = document.createElementNS(SVG_NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 5 + Math.random()*10);
+    c.setAttribute("fill", "rgba(255,255,255,0.3)");
+    c.innerHTML = `<animate attributeName="cy" from="${y}" to="${y-100}" dur="${2+Math.random()}s" repeatCount="indefinite"/>`;
+    g.appendChild(c);
+  }
+}
+
+function draw3DMolecule(g, x, y) {
+  draw3DSphere(g, x, y, 30, "sphereGrad"); // Central
+  draw3DSphere(g, x+60, y-60, 20, "goldSphere");
+  draw3DSphere(g, x-60, y-60, 20, "goldSphere");
+  const line1 = document.createElementNS(SVG_NS, "line");
+  line1.setAttribute("x1", x+20); line1.setAttribute("y1", y-20); line1.setAttribute("x2", x+50); line1.setAttribute("y2", y-50);
+  line1.setAttribute("stroke", "#999"); line1.setAttribute("stroke-width", "10");
+  g.insertBefore(line1, g.firstChild);
+  const line2 = line1.cloneNode();
+  line2.setAttribute("x1", x-20); line2.setAttribute("x2", x-50);
+  g.insertBefore(line2, g.firstChild);
+}
+
+// ==========================================
+// 3. RENDER LOGIC
+// ==========================================
+
+const viewer = document.getElementById('viewer');
+const chapterNav = document.getElementById('chapterNav');
+
+// Generate 30 Chapters in Nav
+for (let i = 1; i <= 30; i++) {
+  const btn = document.createElement('div');
+  btn.className = 'chapter-btn';
+  const data = TEXTBOOK_DATA[i] || { title: `Chapter ${i}` };
+  btn.innerHTML = `<span>${i}. ${data.title}</span>`;
+  btn.onclick = () => renderChapter(i);
+  chapterNav.appendChild(btn);
+}
+
+function renderChapter(id) {
+  // Reset View
+  viewer.innerHTML = '';
+  document.querySelectorAll('.chapter-btn').forEach(b => b.classList.remove('active'));
+  chapterNav.children[id-1].classList.add('active');
+
+  const data = TEXTBOOK_DATA[id] || { ...DEFAULT_CONTENT, title: `Chapter ${id}` };
+  const sceneType = data.scene || "lab_3d";
+
+  // Create Page Card
+  const page = document.createElement('div');
+  page.className = 'page-card';
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'page-header';
+  header.innerHTML = `<h2>${data.title}</h2><span class="badge">Chapter ${id}</span>`;
+  page.appendChild(header);
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'page-body';
+
+  // 1. Content
+  body.innerHTML += data.content;
+
+  // 2. 3D Scene
+  const sceneBox = document.createElement('div');
+  sceneBox.className = 'scene-container';
+  sceneBox.appendChild(create3DScene(sceneType));
+  body.appendChild(sceneBox);
+
+  // 3. Context Box
+  body.innerHTML += `<div class="bahamas-box"><p>${data.context}</p></div>`;
+
+  // 4. Questions
+  body.innerHTML += `<h3>BGCSE Practice</h3>`;
+  data.questions.forEach((q, i) => {
+    body.innerHTML += `<div class="question-block">Q${i+1}: ${q}</div>`;
+  });
+
+  // 5. AP Section
+  body.innerHTML += `<h3>AP Advanced Topic</h3><p>Detailed analysis of the quantum mechanical or thermodynamic principles underlying this topic, preparing students for university-level chemistry.</p>`;
+
+  page.appendChild(body);
+  viewer.appendChild(page);
+}
+
+// Initial Load
+renderChapter(1);
+
+</script>
+</body>
+</html>
